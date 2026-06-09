@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuditMind — NatWest Internal Audit</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#0B1628;--navy-mid:#1a2e4a;--white:#ffffff;--grey-bg:#F4F6F9;
+    --grey-border:#E2E8F0;--amber:#F59E0B;--amber-light:#FEF3C7;
+    --red:#EF4444;--red-light:#FEE2E2;--green:#10B981;--green-light:#D1FAE5;
+    --blue:#3B82F6;--blue-light:#DBEAFE;--text:#0B1628;--text-mid:#4A5568;
+    --text-light:#718096;--sidebar-w:230px;--topbar-h:60px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'IBM Plex Sans',sans-serif;background:var(--grey-bg);color:var(--text);font-size:13px;}
+  h1,h2,h3,h4{font-family:'Playfair Display',serif;}
+  .topbar{position:fixed;top:0;left:0;right:0;height:var(--topbar-h);background:var(--white);border-bottom:2px solid var(--navy);display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:100;}
+  .logo{font-family:'Playfair Display',serif;font-size:22px;color:var(--navy);font-weight:700;}
+  .logo span{color:var(--amber);}
+  .natwest-badge{background:var(--navy);color:white;font-size:10px;padding:3px 8px;border-radius:3px;font-weight:600;letter-spacing:0.5px;}
+  .topbar-right{display:flex;align-items:center;gap:12px;}
+  .user-name{font-weight:600;font-size:13px;color:var(--navy);}
+  .user-role{font-size:11px;color:var(--text-light);}
+  .user-avatar{width:36px;height:36px;background:var(--navy);border-radius:50%;display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:13px;}
+  .alert-badge{background:var(--red);color:white;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;cursor:pointer;}
+  .sidebar{position:fixed;top:var(--topbar-h);left:0;bottom:0;width:var(--sidebar-w);background:var(--navy);padding:16px 0;z-index:90;overflow-y:auto;}
+  .sidebar-section{padding:10px 18px 4px;font-size:10px;color:rgba(255,255,255,0.35);letter-spacing:1.2px;text-transform:uppercase;font-weight:600;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 18px;color:rgba(255,255,255,0.6);cursor:pointer;transition:all 0.2s;font-size:12.5px;border-left:3px solid transparent;}
+  .nav-item:hover{background:rgba(255,255,255,0.08);color:white;}
+  .nav-item.active{background:rgba(245,158,11,0.15);color:var(--amber);border-left-color:var(--amber);font-weight:600;}
+  .nav-icon{font-size:15px;width:20px;text-align:center;}
+  .nav-badge{margin-left:auto;background:var(--red);color:white;border-radius:10px;padding:1px 6px;font-size:10px;font-weight:700;}
+  .nav-badge.amber{background:var(--amber);color:var(--navy);}
+  .main{margin-left:var(--sidebar-w);margin-top:var(--topbar-h);padding:24px;min-height:calc(100vh - var(--topbar-h));}
+  .screen{display:none;}
+  .screen.active{display:block;}
+  .screen-title{font-size:24px;color:var(--navy);margin-bottom:3px;}
+  .screen-sub{font-size:12px;color:var(--text-light);margin-bottom:20px;}
+  .card{background:white;border-radius:8px;border:1px solid var(--grey-border);padding:16px;}
+  .card-title{font-size:10px;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-light);font-weight:600;margin-bottom:4px;}
+  .card-value{font-family:'Playfair Display',serif;font-size:30px;color:var(--navy);}
+  .card-sub{font-size:11px;color:var(--text-light);margin-top:2px;}
+  .metrics-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+  .agent-bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--green-light);border:1px solid var(--green);border-radius:6px;margin-bottom:14px;font-size:12px;font-weight:500;color:#065F46;}
+  .pulse{width:8px;height:8px;background:var(--green);border-radius:50%;animation:pulse 1.5s infinite;flex-shrink:0;}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.5;transform:scale(1.4)}}
+  .thinking{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--amber);font-weight:600;}
+  .dot-anim span{animation:blink 1.2s infinite;font-size:18px;line-height:1;}
+  .dot-anim span:nth-child(2){animation-delay:0.2s}
+  .dot-anim span:nth-child(3){animation-delay:0.4s}
+  @keyframes blink{0%,100%{opacity:0.2}50%{opacity:1}}
+  .table-wrap{background:white;border-radius:8px;border:1px solid var(--grey-border);overflow:hidden;margin-bottom:16px;}
+  table{width:100%;border-collapse:collapse;}
+  th{background:var(--navy);color:white;padding:10px 14px;text-align:left;font-size:11px;font-weight:600;letter-spacing:0.4px;white-space:nowrap;}
+  td{padding:10px 14px;border-bottom:1px solid var(--grey-border);font-size:12px;vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  tr:hover td{background:var(--amber-light);}
+  .badge{display:inline-block;padding:2px 8px;border-radius:12px;font-size:10px;font-weight:700;letter-spacing:0.2px;}
+  .badge-red{background:var(--red-light);color:#991B1B;}
+  .badge-amber{background:var(--amber-light);color:#92400E;}
+  .badge-green{background:var(--green-light);color:#065F46;}
+  .badge-blue{background:var(--blue-light);color:#1E40AF;}
+  .badge-navy{background:var(--navy);color:white;}
+  .kri{display:flex;align-items:center;gap:6px;}
+  .kri-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+  .kri-red{background:var(--red);animation:pulse 1s infinite;}
+  .kri-amber{background:var(--amber);}
+  .kri-green{background:var(--green);}
+  .btn{padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:'IBM Plex Sans',sans-serif;transition:all 0.15s;}
+  .btn-amber{background:var(--amber);color:var(--navy);}
+  .btn-amber:hover{background:#D97706;}
+  .btn-navy{background:var(--navy);color:white;}
+  .btn-outline{background:white;color:var(--navy);border:1.5px solid var(--navy);}
+  .btn-outline:hover{background:var(--grey-bg);}
+  .btn-red{background:var(--red);color:white;}
+  .btn-green{background:var(--green);color:white;}
+  .btn-sm{padding:4px 10px;font-size:11px;}
+  .alert-card{background:white;border:2px solid var(--red);border-radius:8px;padding:14px 16px;margin-bottom:16px;display:flex;align-items:flex-start;gap:12px;}
+  .alert-icon{font-size:22px;flex-shrink:0;margin-top:2px;}
+  .alert-title{font-weight:700;color:var(--red);font-size:13px;margin-bottom:4px;}
+  .alert-body{font-size:12px;color:var(--text-mid);line-height:1.6;}
+  .alert-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .chat-wrap{background:var(--grey-bg);border-radius:8px;padding:14px;height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:12px;}
+  .chat-user{align-self:flex-end;background:var(--navy);color:white;border-radius:12px 12px 0 12px;padding:10px 14px;font-size:12px;max-width:88%;}
+  .chat-agent{align-self:flex-start;background:white;border:1px solid var(--grey-border);border-radius:12px 12px 12px 0;padding:12px 14px;font-size:12px;max-width:92%;}
+  .chat-label{font-size:10px;color:var(--text-light);margin-bottom:4px;font-weight:600;}
+  .chat-input-row{display:flex;gap:8px;margin-top:8px;}
+  .chat-input{flex:1;border:1.5px solid var(--grey-border);border-radius:6px;padding:8px 12px;font-size:12px;font-family:'IBM Plex Sans',sans-serif;outline:none;}
+  .chat-input:focus{border-color:var(--amber);}
+  .stepper{display:flex;align-items:center;}
+  .step{display:flex;align-items:center;gap:8px;flex:1;}
+  .step-circle{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;}
+  .step-done{background:var(--green);color:white;}
+  .step-active{background:var(--amber);color:var(--navy);}
+  .step-locked{background:var(--grey-border);color:var(--text-light);}
+  .step-line{flex:1;height:2px;background:var(--grey-border);margin:0 4px;}
+  .step-line.done{background:var(--green);}
+  .step-info{font-size:11px;}
+  .step-name{font-weight:600;color:var(--navy);}
+  .step-role{color:var(--text-light);}
+  .progress-wrap{background:var(--grey-border);border-radius:4px;height:8px;margin:6px 0 14px;}
+  .progress-bar{height:8px;border-radius:4px;background:var(--amber);}
+  .finding-card{background:white;border-radius:8px;border:1px solid var(--grey-border);border-left:4px solid var(--red);padding:16px;margin-bottom:12px;}
+  .finding-card.medium{border-left-color:var(--amber);}
+  .finding-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+  .finding-id{font-size:10px;font-weight:700;color:var(--text-light);}
+  .finding-title{font-weight:700;font-size:13px;color:var(--navy);flex:1;}
+  .finding-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;margin-bottom:10px;}
+  .finding-label{font-size:10px;font-weight:600;color:var(--text-light);text-transform:uppercase;margin-bottom:2px;letter-spacing:0.4px;}
+  .finding-val{color:var(--text);line-height:1.5;}
+  .mgmt-resp{background:var(--grey-bg);border-radius:6px;padding:10px 12px;margin-top:10px;font-size:12px;}
+  .mgmt-label{font-size:10px;font-weight:700;color:var(--green);text-transform:uppercase;margin-bottom:6px;}
+  .report-preview{background:white;border:1px solid var(--grey-border);border-radius:8px;padding:20px;font-size:12px;height:440px;overflow-y:auto;}
+  .report-header{background:var(--navy);color:white;padding:14px 18px;margin:-20px -20px 16px;border-radius:7px 7px 0 0;}
+  .report-h1{font-family:'Playfair Display',serif;font-size:17px;margin-bottom:3px;}
+  .report-h2{font-size:11px;opacity:0.65;}
+  .opinion-banner{background:var(--amber-light);border:2px solid var(--amber);border-radius:6px;padding:10px 14px;text-align:center;font-family:'Playfair Display',serif;font-size:17px;color:#92400E;margin-bottom:14px;letter-spacing:1px;}
+  .report-section{margin-bottom:14px;}
+  .report-section h4{font-size:12px;font-weight:700;color:var(--navy);border-bottom:1px solid var(--grey-border);padding-bottom:4px;margin-bottom:8px;}
+  .report-section p{font-size:11px;color:var(--text-mid);line-height:1.6;}
+  .cia-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px;}
+  .cia-card{background:white;border-radius:8px;border:1px solid var(--grey-border);padding:20px;text-align:center;}
+  .cia-val{font-family:'Playfair Display',serif;font-size:38px;color:var(--navy);}
+  .cia-label{font-size:11px;color:var(--text-light);margin-top:4px;}
+  .drawer-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:200;}
+  .drawer{position:fixed;right:0;top:var(--topbar-h);bottom:0;width:500px;background:white;box-shadow:-4px 0 24px rgba(0,0,0,0.15);z-index:201;padding:22px;overflow-y:auto;transform:translateX(100%);transition:transform 0.3s ease;}
+  .drawer.open{transform:translateX(0);}
+  .drawer-overlay.open{display:block;}
+  .drawer-title{font-family:'Playfair Display',serif;font-size:19px;color:var(--navy);margin-bottom:14px;display:flex;justify-content:space-between;align-items:flex-start;}
+  .drawer-close{cursor:pointer;font-size:22px;color:var(--text-light);flex-shrink:0;margin-left:8px;}
+  .wp-field{margin-bottom:12px;}
+  .wp-label{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text-light);margin-bottom:4px;letter-spacing:0.5px;}
+  .wp-val{font-size:12px;color:var(--text);line-height:1.5;}
+  .wp-exception{background:var(--red-light);border:1px solid var(--red);border-radius:6px;padding:10px 12px;}
+  .wp-textarea{width:100%;border:1.5px solid var(--grey-border);border-radius:6px;padding:8px 10px;font-size:12px;font-family:'IBM Plex Sans',sans-serif;resize:vertical;height:80px;outline:none;}
+  .wp-textarea:focus{border-color:var(--amber);}
+  .approval-bar{background:var(--navy);border-radius:8px;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;margin-top:16px;gap:10px;flex-wrap:wrap;}
+  .approval-text{color:white;font-size:12px;line-height:1.5;}
+  .approval-btns{display:flex;gap:8px;flex-shrink:0;}
+  .reg-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--grey-border);gap:10px;flex-wrap:wrap;}
+  .reg-row:last-child{border-bottom:none;}
+  .tabs{display:flex;border-bottom:2px solid var(--grey-border);margin-bottom:14px;}
+  .tab{padding:8px 16px;font-size:12px;font-weight:500;cursor:pointer;color:var(--text-light);border-bottom:2px solid transparent;margin-bottom:-2px;}
+  .tab.active{color:var(--navy);border-bottom-color:var(--amber);font-weight:700;}
+  .highlight-amber td{background:var(--amber-light)!important;}
+  .section-divider{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:var(--text-light);padding:14px 0 8px;border-bottom:1px solid var(--grey-border);margin-bottom:14px;}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+  .info-item{background:var(--grey-bg);border-radius:6px;padding:10px 12px;}
+  .info-label{font-size:10px;font-weight:700;text-transform:uppercase;color:var(--text-light);margin-bottom:3px;letter-spacing:0.3px;}
+  .info-val{font-size:12px;color:var(--navy);font-weight:600;}
+  .summary-bar{display:flex;gap:10px;margin-bottom:16px;}
+  .sum-item{flex:1;background:white;border-radius:6px;border:1px solid var(--grey-border);padding:12px;text-align:center;}
+  .sum-num{font-family:'Playfair Display',serif;font-size:24px;}
+  .sum-label{font-size:10px;color:var(--text-light);}
+  .email-card{background:white;border:1.5px solid var(--amber);border-radius:8px;padding:12px 14px;margin-bottom:10px;}
+  .email-subject{font-weight:600;font-size:12px;color:var(--navy);margin-bottom:3px;}
+  .email-to{font-size:11px;color:var(--text-light);margin-bottom:8px;}
+  .esc-card{background:var(--red-light);border:1px solid var(--red);border-radius:6px;padding:10px 12px;margin-bottom:8px;}
+  .esc-title{font-size:11px;font-weight:700;color:#991B1B;margin-bottom:2px;}
+  .esc-body{font-size:11px;color:#7F1D1D;line-height:1.5;}
+  ::-webkit-scrollbar{width:5px;height:5px}
+  ::-webkit-scrollbar-thumb{background:var(--grey-border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:14px;">
+    <div class="logo">Audit<span>Mind</span></div>
+    <div class="natwest-badge">NATWEST GROUP · INTERNAL AUDIT</div>
+  </div>
+  <div class="topbar-right">
+    <div class="alert-badge" onclick="navigate('screen1')" title="3 KRI Alerts">3</div>
+    <div id="topbar-user" style="text-align:right;">
+      <div class="user-name">Sarah Mitchell</div>
+      <div class="user-role">Audit Executive · Internal Audit</div>
+    </div>
+    <div class="user-avatar" id="topbar-avatar">SM</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div style="padding:12px 18px 12px;border-bottom:1px solid rgba(255,255,255,0.08);margin-bottom:6px;">
+    <div style="font-size:11px;color:rgba(255,255,255,0.5);font-weight:600;">FY 2026 · Q2 Audit Cycle</div>
+  </div>
+  <div class="sidebar-section">Monitoring</div>
+  <div class="nav-item active" onclick="navigate('screen1')" id="nav-screen1">
+    <span class="nav-icon">🛰️</span>Universe Monitor<span class="nav-badge">3</span>
+  </div>
+  <div class="sidebar-section">Audit Workflow</div>
+  <div class="nav-item" onclick="navigate('screen2')" id="nav-screen2">
+    <span class="nav-icon">📋</span>Case Initiation<span class="nav-badge amber">!</span>
+  </div>
+  <div class="nav-item" onclick="navigate('screen3')" id="nav-screen3">
+    <span class="nav-icon">🗂️</span>Audit Planning
+  </div>
+  <div class="nav-item" onclick="navigate('screen4')" id="nav-screen4">
+    <span class="nav-icon">🔍</span>Evidence Gathering
+  </div>
+  <div class="nav-item" onclick="navigate('screen5')" id="nav-screen5">
+    <span class="nav-icon">📝</span>Test Workpapers
+  </div>
+  <div class="sidebar-section">Findings & Reporting</div>
+  <div class="nav-item" onclick="navigate('screen6')" id="nav-screen6">
+    <span class="nav-icon">⚠️</span>Findings & Issues<span class="nav-badge">3</span>
+  </div>
+  <div class="nav-item" onclick="navigate('screen7')" id="nav-screen7">
+    <span class="nav-icon">📄</span>Report Generation
+  </div>
+  <div class="sidebar-section">Executive View</div>
+  <div class="nav-item" onclick="navigate('screen8')" id="nav-screen8">
+    <span class="nav-icon">👁️</span>CIA Dashboard
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+
+<!-- SCREEN 1: UNIVERSE MONITOR -->
+<div class="screen active" id="screen1">
+  <h2 class="screen-title">Universe Monitor</h2>
+  <div class="screen-sub">Control Sentinel Agent · Continuously monitoring 47 auditable entities · NatWest Group Internal Audit</div>
+
+  <div class="agent-bar">
+    <div class="pulse"></div>
+    <strong>Control Sentinel Agent — Active</strong>
+    <span style="margin-left:10px;">47 entities monitored · Last scan: 2 minutes ago · Next scheduled: 10 minutes</span>
+    <span class="thinking" style="margin-left:auto;"><span class="dot-anim"><span>•</span><span>•</span><span>•</span></span>&nbsp;Analysing KRIs</span>
+  </div>
+
+  <div class="alert-card">
+    <div class="alert-icon">🚨</div>
+    <div style="flex:1;">
+      <div class="alert-title">CRITICAL — AML Transaction Monitoring Control Failure · Corporate Banking Division</div>
+      <div class="alert-body"><strong>3 consecutive KRI breaches detected</strong> in NatWest's AML transaction screening controls. 12 high-risk transactions totalling <strong>£2.1M</strong> passed undetected in Q1 2026. This directly implicates <strong>FCA SYSC 6.3</strong>, <strong>MLR 2017</strong>, and NatWest's <strong>2021 AML Enforcement Remediation Commitments</strong>. Estimated regulatory exposure: <strong>£4.7M</strong>. Immediate risk-triggered audit recommended.</div>
+      <div class="alert-actions">
+        <button class="btn btn-amber" onclick="navigate('screen2')">⚡ Initiate Audit Case AUD-2026-0047</button>
+        <button class="btn btn-outline btn-sm">Defer 48 Hours</button>
+        <button class="btn btn-outline btn-sm">Dismiss</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="metrics-row">
+    <div class="card"><div class="card-title">Auditable Entities</div><div class="card-value">47</div><div class="card-sub">Across all NatWest divisions</div></div>
+    <div class="card"><div class="card-title">Active Audits</div><div class="card-value">12</div><div class="card-sub">3 currently in fieldwork</div></div>
+    <div class="card" style="border-left:3px solid var(--red)"><div class="card-title">KRI Breaches This Month</div><div class="card-value" style="color:var(--red)">3</div><div class="card-sub">Immediate action required</div></div>
+    <div class="card" style="border-left:3px solid var(--amber)"><div class="card-title">Overdue MAPs</div><div class="card-value" style="color:var(--amber)">7</div><div class="card-sub">Past target remediation date</div></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Auditable Entity</th><th>Division</th><th>Risk Owner</th><th>Risk Rating</th><th>Last Audit</th><th>KRI Status</th><th>Recommended Action</th></tr></thead>
+      <tbody>
+        <tr class="highlight-amber" style="cursor:pointer;" onclick="navigate('screen2')">
+          <td><strong>⚡ AML Transaction Monitoring</strong></td><td>Corporate Banking</td><td>D. Cornish</td>
+          <td><span class="badge badge-red">HIGH</span></td><td>Mar 2024</td>
+          <td><div class="kri"><div class="kri-dot kri-red"></div><strong style="color:var(--red)">BREACH ×3</strong></div></td>
+          <td><strong style="color:var(--red);">Initiate Risk-Triggered Audit</strong></td>
+        </tr>
+        <tr><td>Sanctions Screening</td><td>Global Markets</td><td>P. Singh</td><td><span class="badge badge-red">HIGH</span></td><td>Jan 2025</td><td><div class="kri"><div class="kri-dot kri-amber"></div>Warning</div></td><td>Monitor — Review in 30 days</td></tr>
+        <tr><td>Credit Risk Underwriting</td><td>Retail Banking</td><td>M. Davies</td><td><span class="badge badge-amber">MEDIUM</span></td><td>Jun 2025</td><td><div class="kri"><div class="kri-dot kri-green"></div>Normal</div></td><td>Scheduled Q3 2026</td></tr>
+        <tr><td>Model Risk Governance</td><td>Risk Analytics</td><td>R. Patel</td><td><span class="badge badge-red">HIGH</span></td><td>Feb 2025</td><td><div class="kri"><div class="kri-dot kri-amber"></div>Warning</div></td><td>Monitor — Review in 14 days</td></tr>
+        <tr><td>Operational Resilience</td><td>Group Operations</td><td>C. Webb</td><td><span class="badge badge-amber">MEDIUM</span></td><td>Aug 2025</td><td><div class="kri"><div class="kri-dot kri-green"></div>Normal</div></td><td>Scheduled Q3 2026</td></tr>
+        <tr><td>IT Access Controls</td><td>Group Technology</td><td>J. Ahmed</td><td><span class="badge badge-amber">MEDIUM</span></td><td>Nov 2025</td><td><div class="kri"><div class="kri-dot kri-green"></div>Normal</div></td><td>No action required</td></tr>
+        <tr><td>PEP Screening</td><td>Compliance</td><td>D. Cornish</td><td><span class="badge badge-red">HIGH</span></td><td>Apr 2025</td><td><div class="kri"><div class="kri-dot kri-amber"></div>Warning</div></td><td>Monitor — Review in 21 days</td></tr>
+        <tr><td>Third Party Risk</td><td>Procurement</td><td>T. Morris</td><td><span class="badge badge-amber">MEDIUM</span></td><td>Jul 2025</td><td><div class="kri"><div class="kri-dot kri-amber"></div>Warning</div></td><td>Monitor closely</td></tr>
+        <tr><td>Fraud Detection Controls</td><td>Retail Banking</td><td>S. Patel</td><td><span class="badge badge-amber">MEDIUM</span></td><td>Sep 2025</td><td><div class="kri"><div class="kri-dot kri-green"></div>Normal</div></td><td>No action required</td></tr>
+        <tr><td>Liquidity Reporting</td><td>Treasury</td><td>K. Brown</td><td><span class="badge badge-green">LOW</span></td><td>Dec 2025</td><td><div class="kri"><div class="kri-dot kri-green"></div>Normal</div></td><td>No action required</td></tr>
+        <tr><td>Retail Lending</td><td>Retail Banking</td><td>A. Johnson</td><td><span class="badge badge-green">LOW</span></td><td>Oct 2025</td><td><div class="kri"><div class="kri-dot kri-green"></div>Normal</div></td><td>Scheduled Q4 2026</td></tr>
+        <tr><td>LIBOR Transition Controls</td><td>Global Markets</td><td>H. Lee</td><td><span class="badge badge-green">LOW</span></td><td>May 2025</td><td><div class="kri"><div class="kri-dot kri-green"></div>Normal</div></td><td>No action required</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SCREEN 2: CASE INITIATION -->
+<div class="screen" id="screen2">
+  <h2 class="screen-title">Case Initiation</h2>
+  <div class="screen-sub">AUD-2026-0047 · Audit Charter auto-generated by Planning Agent at 09:14 GMT · Awaiting Audit Executive approval</div>
+
+  <div class="agent-bar" style="background:var(--blue-light);border-color:var(--blue);color:#1E40AF;">
+    <div class="pulse" style="background:var(--blue);"></div>
+    <strong>Planning Agent — Audit Charter Generated</strong>
+    <span style="margin-left:10px;">Case AUD-2026-0047 created from Control Sentinel alert · 4 Jun 2026 09:14 GMT</span>
+  </div>
+
+  <div class="two-col" style="margin-bottom:16px;align-items:start;">
+    <div class="card">
+      <h4 style="font-size:15px;margin-bottom:14px;">📋 Audit Charter — AUD-2026-0047</h4>
+      <div class="info-grid">
+        <div class="info-item"><div class="info-label">Case ID</div><div class="info-val">AUD-2026-0047</div></div>
+        <div class="info-item"><div class="info-label">Trigger Type</div><div class="info-val" style="color:var(--red);">⚡ Risk-Triggered</div></div>
+        <div class="info-item"><div class="info-label">Auditable Entity</div><div class="info-val">AML Transaction Monitoring</div></div>
+        <div class="info-item"><div class="info-label">Division</div><div class="info-val">Corporate Banking</div></div>
+        <div class="info-item"><div class="info-label">Risk Rating</div><div class="info-val"><span class="badge badge-red">HIGH</span></div></div>
+        <div class="info-item"><div class="info-label">Planned Start</div><div class="info-val">10 Jun 2026</div></div>
+        <div class="info-item"><div class="info-label">Audit Owner</div><div class="info-val">Sarah Mitchell</div></div>
+        <div class="info-item"><div class="info-label">Audit Manager</div><div class="info-val">James Hargreaves</div></div>
+        <div class="info-item" style="grid-column:1/-1;"><div class="info-label">Regulatory Reference</div><div class="info-val">FCA SYSC 6.3 · MLR 2017 · NatWest 2021 AML Enforcement Remediation Plan</div></div>
+        <div class="info-item"><div class="info-label">Engagement Letter</div><div class="info-val" style="color:var(--green);">✓ AI Draft Generated</div></div>
+        <div class="info-item"><div class="info-label">Materiality</div><div class="info-val">£100,000</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="font-size:15px;margin-bottom:14px;">🎯 Audit Objectives</h4>
+      <div style="font-size:12px;color:var(--text-mid);line-height:1.8;">
+        <p style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--grey-border);">1. Assess <strong>design and operating effectiveness</strong> of AML transaction monitoring controls in Corporate Banking against FCA SYSC 6.3 and MLR 2017.</p>
+        <p style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--grey-border);">2. Determine whether <strong>12 undetected high-risk transactions totalling £2.1M</strong> in Q1 2026 represent a systemic control failure or isolated exceptions.</p>
+        <p style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--grey-border);">3. Evaluate compliance with <strong>NatWest's 2021 AML Enforcement Remediation Commitments</strong> to the FCA and whether committed controls are operating as designed.</p>
+        <p>4. Identify root causes and provide <strong>Management Action Plan recommendations</strong> to prevent recurrence and address regulatory obligations.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider">Risk & Control Matrix — AML Transaction Monitoring</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Control Area</th><th>Risk Type</th><th>Regulatory Ref</th><th>Control Design</th><th>Operating Effectiveness</th><th>Overall Assessment</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Transaction Screening Coverage</strong></td><td>Financial Crime</td><td>FCA SYSC 6.3</td><td><span class="badge badge-amber">Partially Adequate</span></td><td><span class="badge badge-red">Ineffective</span></td><td><span class="badge badge-red">Control Gap</span></td></tr>
+        <tr><td><strong>Suspicious Activity Reporting (SAR)</strong></td><td>Regulatory Risk</td><td>MLR 2017 Reg.38</td><td><span class="badge badge-green">Adequate</span></td><td><span class="badge badge-amber">Partially Effective</span></td><td><span class="badge badge-amber">Needs Improvement</span></td></tr>
+        <tr><td><strong>Customer Risk Scoring</strong></td><td>AML Risk</td><td>FCA SYSC 6.3</td><td><span class="badge badge-red">Design Weakness</span></td><td><span class="badge badge-red">Ineffective</span></td><td><span class="badge badge-red">Control Gap</span></td></tr>
+        <tr><td><strong>Correspondent Banking Controls</strong></td><td>Sanctions Risk</td><td>OFSI Guidelines</td><td><span class="badge badge-green">Adequate</span></td><td><span class="badge badge-green">Effective</span></td><td><span class="badge badge-green">Satisfactory</span></td></tr>
+        <tr><td><strong>PEP Screening Override Process</strong></td><td>Regulatory Risk</td><td>MLR 2017 Reg.35</td><td><span class="badge badge-amber">Partially Adequate</span></td><td><span class="badge badge-red">Ineffective</span></td><td><span class="badge badge-red">Control Gap</span></td></tr>
+        <tr><td><strong>AML Record Keeping</strong></td><td>Compliance Risk</td><td>MLR 2017 Reg.40</td><td><span class="badge badge-green">Adequate</span></td><td><span class="badge badge-amber">Partially Effective</span></td><td><span class="badge badge-amber">Needs Improvement</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="approval-bar">
+    <div class="approval-text"><strong>Human Approval Required · Step 1 of 2:</strong> Sarah Mitchell (Audit Executive) must approve before case proceeds to planning. Step 2: James Hargreaves (Audit Manager) signs off.</div>
+    <div class="approval-btns">
+      <button class="btn btn-outline btn-sm" style="color:white;border-color:rgba(255,255,255,0.35);">Request Changes</button>
+      <button class="btn btn-amber" onclick="navigate('screen3')">✓ Approve & Proceed to Planning</button>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 3: AUDIT PLANNING -->
+<div class="screen" id="screen3">
+  <h2 class="screen-title">Audit Planning</h2>
+  <div class="screen-sub">AUD-2026-0047 · Planning Agent generating Audit Plan and Testing Strategy · Approved by Sarah Mitchell</div>
+
+  <div class="agent-bar">
+    <div class="pulse"></div>
+    <strong>Planning Agent — Audit Plan Generated</strong>
+    <span style="margin-left:10px;">Reviewed case history, prior audit findings (2024), RCM, and 2021 enforcement remediation commitments</span>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="card" style="margin-bottom:0;">
+        <h4 style="font-size:14px;margin-bottom:12px;">🤖 Planning Agent — Chat Interface</h4>
+        <div class="chat-wrap">
+          <div style="align-self:flex-end;">
+            <div class="chat-label" style="text-align:right;">Sarah Mitchell · 09:18 GMT</div>
+            <div class="chat-user">Generate audit plan for AUD-2026-0047 — AML Transaction Monitoring Control Failure, Corporate Banking.</div>
+          </div>
+          <div>
+            <div class="chat-label">Planning Agent · 09:18 GMT</div>
+            <div class="chat-agent">
+              <div style="color:var(--green);font-weight:700;margin-bottom:8px;">✓ Audit Plan Generated — AUD-2026-0047</div>
+              <div style="font-size:11px;color:var(--text-mid);line-height:1.7;"><strong>Scope:</strong> AML TM controls, Corporate Banking, Q1–Q2 2026. Excludes Retail Banking (separate review).<br><strong>Prior Findings 2024:</strong> 2 Medium — ruleset refresh delays, manual override volumes. Both MAPs closed. Recurrence suggests systemic issue.<br><strong>Team:</strong> S. Mitchell (Lead) · R. Sharma (Auditor) · P. Nair (Data Analyst)<br><strong>Timeline:</strong> 4 weeks · 10 Jun – 4 Jul 2026 · Materiality: £100,000</div>
+            </div>
+          </div>
+          <div style="align-self:flex-end;">
+            <div class="chat-label" style="text-align:right;">Sarah Mitchell · 09:22 GMT</div>
+            <div class="chat-user">Include testing for the 2021 enforcement remediation commitments specifically.</div>
+          </div>
+          <div>
+            <div class="chat-label">Planning Agent · 09:22 GMT</div>
+            <div class="chat-agent" style="font-size:11px;color:var(--text-mid);">Confirmed. Added dedicated testing workstream for NatWest's 2021 FCA enforcement remediation commitments — specifically ruleset refresh schedule, governance sign-off process, and quarterly KRI reporting obligations. Reflected as CT-5 in the Testing Strategy.</div>
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input class="chat-input" type="text" placeholder="Refine the audit plan further...">
+          <button class="btn btn-amber btn-sm">Send</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h4 style="font-size:14px;margin-bottom:12px;">📊 Audit Testing Strategy</h4>
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab(this,'tab-wt')">Walkthrough</div>
+          <div class="tab" onclick="switchTab(this,'tab-ct')">Control Testing</div>
+          <div class="tab" onclick="switchTab(this,'tab-st')">Substantive</div>
+        </div>
+        <div id="tab-wt" style="font-size:12px;">
+          <div style="padding:10px;background:var(--grey-bg);border-radius:6px;margin-bottom:8px;"><div style="font-weight:700;margin-bottom:4px;">WT-1 · SAR Filing & Escalation Process</div><div style="color:var(--text-mid);font-size:11px;">Process walkthrough with Compliance team. Observe SAR filing end-to-end. Document process narrative and control gaps.</div></div>
+          <div style="padding:10px;background:var(--grey-bg);border-radius:6px;"><div style="font-weight:700;margin-bottom:4px;">WT-2 · AML Record Keeping Process</div><div style="color:var(--text-mid);font-size:11px;">Walkthrough of record keeping procedures. Verify compliance against MLR 2017 Reg.40 retention requirements.</div></div>
+        </div>
+        <div id="tab-ct" style="display:none;font-size:12px;">
+          <div style="color:var(--text-mid);font-size:11px;margin-bottom:10px;">5 controls · Testing design effectiveness AND operating effectiveness per IIA standards</div>
+          <div style="padding:8px 10px;background:var(--grey-bg);border-radius:6px;margin-bottom:6px;"><strong>CT-1</strong> · Transaction Screening Coverage — Re-performance · 40 alerts</div>
+          <div style="padding:8px 10px;background:var(--grey-bg);border-radius:6px;margin-bottom:6px;"><strong>CT-2</strong> · Customer Risk Scoring Calibration — Inspection · 30 records</div>
+          <div style="padding:8px 10px;background:var(--grey-bg);border-radius:6px;margin-bottom:6px;"><strong>CT-3</strong> · PEP Screening Override Approvals — Re-performance · 20 records</div>
+          <div style="padding:8px 10px;background:var(--grey-bg);border-radius:6px;margin-bottom:6px;"><strong>CT-4</strong> · Correspondent Banking Due Diligence — Inspection · 15 files</div>
+          <div style="padding:8px 10px;background:var(--grey-bg);border-radius:6px;"><strong>CT-5</strong> · 2021 Enforcement Remediation Controls — Re-performance · Committed controls</div>
+        </div>
+        <div id="tab-st" style="display:none;font-size:12px;">
+          <div style="padding:10px;background:var(--grey-bg);border-radius:6px;"><div style="font-weight:700;margin-bottom:6px;">ST-1 · AML Transaction Sample Testing</div><div style="color:var(--text-mid);font-size:11px;line-height:1.7;">Population: 10,000 transactions · Q1 2026 · Corporate Banking<br>Method: Monetary Unit Sampling (MUS)<br>Sample Size: 150 transactions<br>Focus: High-risk transactions · Undetected transactions · Override decisions</div></div>
+        </div>
+        <div class="stepper" style="margin-top:16px;">
+          <div class="step"><div class="step-circle step-done">✓</div><div class="step-info"><div class="step-name">Sarah Mitchell</div><div class="step-role">Approved</div></div></div>
+          <div class="step-line done"></div>
+          <div class="step"><div class="step-circle step-active">2</div><div class="step-info"><div class="step-name">James Hargreaves</div><div class="step-role">Pending Approval</div></div></div>
+          <div class="step-line"></div>
+          <div class="step"><div class="step-circle step-locked">🔒</div><div class="step-info"><div class="step-name">Fieldwork</div><div class="step-role">Locked</div></div></div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:12px;justify-content:flex-end;">
+          <button class="btn btn-outline btn-sm">Save Draft</button>
+          <button class="btn btn-amber btn-sm" onclick="navigate('screen4')">Submit to Manager →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 4: EVIDENCE GATHERING -->
+<div class="screen" id="screen4">
+  <h2 class="screen-title">Evidence Gathering</h2>
+  <div class="screen-sub">AUD-2026-0047 · Evidence Gathering Agent pulling from authorised systems · Escalation Agent monitoring all deadlines</div>
+
+  <div class="two-col" style="margin-bottom:14px;">
+    <div class="agent-bar" style="margin-bottom:0;">
+      <div class="pulse"></div>
+      <strong>Evidence Gathering Agent — Fieldwork Active</strong>
+    </div>
+    <div class="agent-bar" style="margin-bottom:0;background:var(--amber-light);border-color:var(--amber);color:#92400E;">
+      <div class="pulse" style="background:var(--amber);"></div>
+      <strong>Escalation Agent — 2 Overdue Requests</strong>
+    </div>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+    <span style="font-size:12px;font-weight:600;">Evidence Collection Progress</span>
+    <span style="font-size:12px;color:var(--amber);font-weight:700;">6 of 10 items received · 60%</span>
+  </div>
+  <div class="progress-wrap"><div class="progress-bar" style="width:60%;"></div></div>
+
+  <div class="two-col" style="align-items:start;">
+    <div>
+      <div class="table-wrap" style="margin-bottom:0;">
+        <table>
+          <thead><tr><th>Evidence Item</th><th>Source System</th><th>Access</th><th>Status</th><th>Custodian</th></tr></thead>
+          <tbody>
+            <tr><td><strong>AML Screening System Logs</strong></td><td>Actimize WCM</td><td><span class="badge badge-green">API Pull</span></td><td><span class="badge badge-green">✓ Received</span></td><td>System</td></tr>
+            <tr><td><strong>Transaction Records Q1 2026</strong></td><td>Core Banking</td><td><span class="badge badge-green">API Pull</span></td><td><span class="badge badge-green">✓ Received</span></td><td>System</td></tr>
+            <tr><td><strong>Customer Risk Score Register</strong></td><td>CRM Platform</td><td><span class="badge badge-green">Direct Pull</span></td><td><span class="badge badge-green">✓ Received</span></td><td>System</td></tr>
+            <tr><td><strong>SAR Filing Register</strong></td><td>Compliance Portal</td><td><span class="badge badge-blue">Direct Pull</span></td><td><span class="badge badge-blue">⏳ In Progress</span></td><td>System</td></tr>
+            <tr><td><strong>Correspondent Bank DD Files</strong></td><td>SharePoint</td><td><span class="badge badge-green">Direct Pull</span></td><td><span class="badge badge-green">✓ Received</span></td><td>System</td></tr>
+            <tr><td><strong>KRI Reports 2021–2026</strong></td><td>Management Reporting</td><td><span class="badge badge-green">Direct Pull</span></td><td><span class="badge badge-green">✓ Received</span></td><td>System</td></tr>
+            <tr><td><strong>PEP Screening Override Log</strong></td><td>🔒 Restricted</td><td><span class="badge badge-amber">Email Request</span></td><td><span class="badge badge-amber">⚠ Pending</span></td><td>D. Cornish</td></tr>
+            <tr><td><strong>AML Record Keeping Audit Trail</strong></td><td>🔒 Restricted</td><td><span class="badge badge-amber">Email Request</span></td><td><span class="badge badge-red">⛔ Overdue</span></td><td>C. Webb</td></tr>
+            <tr><td><strong>Enforcement Remediation Evidence</strong></td><td>🔒 Restricted</td><td><span class="badge badge-amber">Email Request</span></td><td><span class="badge badge-amber">⚠ Pending</span></td><td>Legal Team</td></tr>
+            <tr><td><strong>Prior Audit Workpapers 2024</strong></td><td>Audit Management</td><td><span class="badge badge-green">Direct Pull</span></td><td><span class="badge badge-green">✓ Received</span></td><td>System</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--text-light);margin-bottom:8px;letter-spacing:0.5px;">🤖 Auto-Drafted Evidence Request Emails</div>
+      <div class="email-card">
+        <div class="email-subject">Evidence Request — AUD-2026-0047 — PEP Screening Override Log</div>
+        <div class="email-to">To: David Cornish, Head of Financial Crime Compliance · Due: 10 Jun 2026</div>
+        <div style="font-size:11px;color:var(--text-mid);line-height:1.6;margin-bottom:8px;">Dear David, As part of risk-triggered audit AUD-2026-0047, Internal Audit requires the PEP Screening Override Log for Q1 2026. Please provide by 10 Jun 2026. Reference: MLR 2017 Reg.35. — Sarah Mitchell, Audit Executive.</div>
+        <div style="display:flex;gap:6px;"><button class="btn btn-amber btn-sm">📧 Send Email (Human Action Required)</button><button class="btn btn-outline btn-sm">Edit Draft</button></div>
+      </div>
+      <div class="email-card">
+        <div class="email-subject">OVERDUE: Evidence Request — AUD-2026-0047 — AML Record Keeping Audit Trail</div>
+        <div class="email-to">To: Carol Webb, Group Operations · <strong style="color:var(--red);">OVERDUE since 8 Jun 2026</strong></div>
+        <div style="font-size:11px;color:var(--text-mid);line-height:1.6;margin-bottom:8px;">Dear Carol, This is an escalated reminder for the overdue AML Record Keeping Audit Trail (Q1 2026). Response required immediately. Reference: MLR 2017 Reg.40. — Sarah Mitchell, Audit Executive.</div>
+        <div style="display:flex;gap:6px;"><button class="btn btn-red btn-sm">📧 Send Overdue Reminder (Human Action)</button><button class="btn btn-outline btn-sm">Escalate to Manager</button></div>
+      </div>
+      <div style="margin-top:14px;">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:var(--red);margin-bottom:8px;letter-spacing:0.5px;">⚡ Escalation Agent Alerts</div>
+        <div class="esc-card"><div class="esc-title">AML Record Keeping Trail — 2 days overdue</div><div class="esc-body">Carol Webb has not responded. Escalation to line manager recommended. Automated reminder sent 08:00 GMT today.</div></div>
+        <div class="esc-card"><div class="esc-title">Fieldwork completion at risk</div><div class="esc-body">At current receipt rate, fieldwork may overrun by 3 days. James Hargreaves (Audit Manager) has been notified automatically.</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 5: TEST WORKPAPERS -->
+<div class="screen" id="screen5">
+  <h2 class="screen-title">Test Workpapers</h2>
+  <div class="screen-sub">AUD-2026-0047 · AI pre-fills workpapers from gathered evidence · Auditor reviews, annotates, and signs off each test</div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Test ID</th><th>Control Tested</th><th>Test Type</th><th>Approach</th><th>Sample</th><th>Result</th><th>Sign-off</th><th></th></tr></thead>
+      <tbody>
+        <tr><td><strong>WT-001</strong></td><td>SAR Filing Process</td><td><span class="badge badge-blue">Walkthrough</span></td><td>Process Narration</td><td>N/A</td><td><span class="badge badge-green">✓ Completed</span></td><td><span class="badge badge-green">Signed — S. Mitchell</span></td><td><button class="btn btn-outline btn-sm">View</button></td></tr>
+        <tr class="highlight-amber" style="cursor:pointer;" onclick="openDrawer()">
+          <td><strong>CT-002</strong></td><td><strong>Transaction Screening Coverage</strong></td><td><span class="badge badge-red">Control Test</span></td><td>Re-performance</td><td>40 alerts</td><td><span class="badge badge-red">⚠ Exception Found</span></td><td><span class="badge badge-amber">Pending Sign-off</span></td><td><button class="btn btn-amber btn-sm" onclick="event.stopPropagation();openDrawer()">Open ▶</button></td>
+        </tr>
+        <tr style="cursor:pointer;" onclick="openDrawer()"><td><strong>CT-003</strong></td><td>Customer Risk Scoring</td><td><span class="badge badge-red">Control Test</span></td><td>Inspection</td><td>30 records</td><td><span class="badge badge-red">⚠ Exception Found</span></td><td><span class="badge badge-amber">Pending Sign-off</span></td><td><button class="btn btn-amber btn-sm">Open ▶</button></td></tr>
+        <tr style="cursor:pointer;" onclick="openDrawer()"><td><strong>ST-004</strong></td><td>AML Transaction Sample</td><td><span class="badge badge-navy">Substantive</span></td><td>MUS Sampling</td><td>150 / 10,000</td><td><span class="badge badge-red">6 Exceptions</span></td><td><span class="badge badge-amber">Pending Sign-off</span></td><td><button class="btn btn-amber btn-sm">Open ▶</button></td></tr>
+        <tr><td><strong>CT-005</strong></td><td>PEP Screening Overrides</td><td><span class="badge badge-red">Control Test</span></td><td>Re-performance</td><td>20 records</td><td><span class="badge badge-green">✓ Effective</span></td><td><span class="badge badge-green">Signed — S. Mitchell</span></td><td><button class="btn btn-outline btn-sm">View</button></td></tr>
+        <tr><td><strong>WT-006</strong></td><td>AML Record Keeping</td><td><span class="badge badge-blue">Walkthrough</span></td><td>Observation</td><td>N/A</td><td><span class="badge badge-green">✓ Completed</span></td><td><span class="badge badge-green">Signed — R. Sharma</span></td><td><button class="btn btn-outline btn-sm">View</button></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="font-size:12px;color:var(--text-light);font-style:italic;">💡 Click any highlighted row or Open button to view the AI-pre-filled workpaper. CT-002 is pre-loaded with the key exception detail.</div>
+</div>
+
+<!-- SCREEN 6: FINDINGS & ISSUES -->
+<div class="screen" id="screen6">
+  <h2 class="screen-title">Findings & Issues</h2>
+  <div class="screen-sub">AUD-2026-0047 · Findings Agent has drafted 3 audit findings from test workpaper exceptions · Management Action Plans in progress</div>
+
+  <div class="agent-bar" style="background:var(--red-light);border-color:var(--red);color:#991B1B;">
+    <div class="pulse" style="background:var(--red);"></div>
+    <strong>Findings Agent — 3 Findings Raised</strong>
+    <span style="margin-left:10px;">2 High Risk · 1 Medium Risk · Management responses being tracked</span>
+  </div>
+
+  <div class="summary-bar">
+    <div class="sum-item"><div class="sum-num" style="color:#6B7280;">0</div><div class="sum-label">Critical</div></div>
+    <div class="sum-item" style="border-color:var(--red);border-width:2px;"><div class="sum-num" style="color:var(--red);">2</div><div class="sum-label">High</div></div>
+    <div class="sum-item" style="border-color:var(--amber);border-width:2px;"><div class="sum-num" style="color:var(--amber);">1</div><div class="sum-label">Medium</div></div>
+    <div class="sum-item"><div class="sum-num" style="color:#6B7280;">0</div><div class="sum-label">Low</div></div>
+  </div>
+
+  <div class="finding-card">
+    <div class="finding-header">
+      <div class="finding-id">FND-001</div>
+      <div class="finding-title">AML Screening System Coverage Gap — £2.1M Undetected Transactions</div>
+      <span class="badge badge-red">HIGH RISK</span><span class="badge badge-amber">Response In Progress</span>
+    </div>
+    <div class="finding-grid">
+      <div><div class="finding-label">Condition</div><div class="finding-val">12 high-risk transactions totalling £2.1M passed undetected through Actimize AML screening in Q1 2026, Corporate Banking. No SARs were filed for any of the 12 transactions.</div></div>
+      <div><div class="finding-label">Criteria</div><div class="finding-val">All high-risk transactions must be flagged per FCA SYSC 6.3 and NatWest's 2021 AML enforcement remediation commitments to the FCA.</div></div>
+      <div><div class="finding-label">Root Cause</div><div class="finding-val">AML screening ruleset was not updated after customer risk profile changes in Dec 2025. Governance sign-off process for ruleset changes was not followed. Repeat issue from 2024 audit.</div></div>
+      <div><div class="finding-label">Recommendation</div><div class="finding-val">Immediately re-activate updated ruleset. Conduct full retrospective review of Q4 2025 and Q1 2026. Strengthen governance for ruleset changes with mandatory ExCo approval.</div></div>
+    </div>
+    <div class="mgmt-resp">
+      <div class="mgmt-label">✓ Management Response Received — David Cornish, Head of Financial Crime Compliance</div>
+      <div style="color:var(--text-mid);line-height:1.6;">Management agrees. Updated ruleset deployed 3 Jun 2026. Full retrospective review of 847 flagged transactions by <strong>31 Jul 2026</strong>. Governance framework for ruleset changes to be formalised and ExCo-approved by <strong>15 Jul 2026</strong>. Owner: David Cornish.</div>
+    </div>
+  </div>
+
+  <div class="finding-card">
+    <div class="finding-header">
+      <div class="finding-id">FND-002</div>
+      <div class="finding-title">PEP Screening Override Approvals — 7 Unapproved Overrides Identified</div>
+      <span class="badge badge-red">HIGH RISK</span><span class="badge badge-amber">Awaiting Response · Due 17 Jun</span>
+    </div>
+    <div class="finding-grid">
+      <div><div class="finding-label">Condition</div><div class="finding-val">7 of 20 PEP screening override decisions in Q1 2026 were not supported by documented Senior Manager approval as required by MLR 2017 Reg.35 and NatWest AML Policy.</div></div>
+      <div><div class="finding-label">Root Cause</div><div class="finding-val">PEP override approval workflow in Compliance Portal does not enforce a mandatory approval gate before override can be actioned. System-level control gap identified.</div></div>
+      <div><div class="finding-label">Criteria</div><div class="finding-val">All PEP override decisions require documented Senior Manager approval as defined under MLR 2017 Reg.35.</div></div>
+      <div><div class="finding-label">Recommendation</div><div class="finding-val">Implement mandatory system-enforced approval gate in Compliance Portal. Review all 7 unapproved overrides for potential SAR obligation. Report to FCA if required.</div></div>
+    </div>
+    <div class="mgmt-resp">
+      <div class="mgmt-label" style="color:var(--amber);">⏳ Management Response Pending — Due 17 Jun 2026</div>
+      <div style="color:var(--text-light);">Response not yet received. Escalation Agent has sent automated reminder to David Cornish at 08:00 GMT 4 Jun 2026.</div>
+    </div>
+  </div>
+
+  <div class="finding-card medium">
+    <div class="finding-header">
+      <div class="finding-id">FND-003</div>
+      <div class="finding-title">Incomplete AML Record Keeping — MLR 2017 Regulation 40 Non-Compliance</div>
+      <span class="badge badge-amber">MEDIUM RISK</span><span class="badge badge-green">Response Agreed</span>
+    </div>
+    <div class="finding-grid">
+      <div><div class="finding-label">Condition</div><div class="finding-val">15% of AML transaction records reviewed lacked complete documentation per MLR 2017 Reg.40. Customer due diligence evidence missing in all affected records.</div></div>
+      <div><div class="finding-label">Root Cause</div><div class="finding-val">Record keeping checklist in case management system was not updated following the December 2025 policy refresh. Relationship Managers unaware of revised requirements.</div></div>
+    </div>
+    <div class="mgmt-resp">
+      <div class="mgmt-label">✓ Management Response — Carol Webb, Group Operations</div>
+      <div style="color:var(--text-mid);line-height:1.6;">Checklist updated in case management system 5 Jun 2026. All Relationship Managers to complete updated training by <strong>30 Jun 2026</strong>. Retrospective review of incomplete records by <strong>31 Jul 2026</strong>. Owner: Carol Webb.</div>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+    <button class="btn btn-outline">Export Findings Register (Excel)</button>
+    <button class="btn btn-amber" onclick="navigate('screen7')">Proceed to Report Generation →</button>
+  </div>
+</div>
+
+<!-- SCREEN 7: REPORT GENERATION -->
+<div class="screen" id="screen7">
+  <h2 class="screen-title">Report Generation</h2>
+  <div class="screen-sub">AUD-2026-0047 · Report Agent has generated Draft Audit Report · Three-step approval chain in progress</div>
+
+  <div class="two-col">
+    <div class="report-preview">
+      <div class="report-header">
+        <div class="report-h1">Internal Audit Report — AUD-2026-0047</div>
+        <div class="report-h2">AML Transaction Monitoring Control Failure · Corporate Banking Division · NatWest Group · June 2026</div>
+      </div>
+      <div class="opinion-banner">AUDIT OPINION: NEEDS IMPROVEMENT</div>
+      <div class="report-section">
+        <h4>1. Executive Summary</h4>
+        <p>Internal Audit conducted a risk-triggered review of AML Transaction Monitoring controls in NatWest's Corporate Banking Division following detection of three consecutive KRI breaches. The audit identified material control failures in transaction screening coverage and PEP override governance, with 12 high-risk transactions totalling £2.1M passing undetected in Q1 2026. This represents potential breaches of FCA SYSC 6.3 and MLR 2017, and implicates NatWest's 2021 AML enforcement remediation commitments to the FCA. An Audit Opinion of Needs Improvement has been assigned.</p>
+      </div>
+      <div class="report-section">
+        <h4>2. Summary of Findings</h4>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <tr><th style="text-align:left;padding:6px;background:var(--navy);color:white;">Ref</th><th style="text-align:left;padding:6px;background:var(--navy);color:white;">Finding</th><th style="padding:6px;background:var(--navy);color:white;">Rating</th><th style="padding:6px;background:var(--navy);color:white;">MAP Status</th></tr>
+          <tr><td style="padding:6px;border-bottom:1px solid var(--grey-border);">FND-001</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);">AML Screening Coverage Gap — £2.1M</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);"><span class="badge badge-red">HIGH</span></td><td style="padding:6px;border-bottom:1px solid var(--grey-border);"><span class="badge badge-amber">In Progress</span></td></tr>
+          <tr><td style="padding:6px;border-bottom:1px solid var(--grey-border);">FND-002</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);">PEP Screening Override Failures</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);"><span class="badge badge-red">HIGH</span></td><td style="padding:6px;border-bottom:1px solid var(--grey-border);"><span class="badge badge-amber">Pending Response</span></td></tr>
+          <tr><td style="padding:6px;">FND-003</td><td style="padding:6px;">Incomplete AML Record Keeping</td><td style="padding:6px;"><span class="badge badge-amber">MEDIUM</span></td><td style="padding:6px;"><span class="badge badge-green">Agreed</span></td></tr>
+        </table>
+      </div>
+      <div class="report-section">
+        <h4>3. Management Action Plan</h4>
+        <table style="width:100%;border-collapse:collapse;font-size:11px;">
+          <tr><th style="text-align:left;padding:6px;background:var(--navy);color:white;">Action</th><th style="padding:6px;background:var(--navy);color:white;">Owner</th><th style="padding:6px;background:var(--navy);color:white;">Target Date</th></tr>
+          <tr><td style="padding:6px;border-bottom:1px solid var(--grey-border);">Ruleset deployed + retrospective review 847 transactions</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);">D. Cornish</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);">31 Jul 2026</td></tr>
+          <tr><td style="padding:6px;border-bottom:1px solid var(--grey-border);">ExCo approval of ruleset governance framework</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);">D. Cornish</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);">15 Jul 2026</td></tr>
+          <tr><td style="padding:6px;border-bottom:1px solid var(--grey-border);">Mandatory PEP override approval gate — Compliance Portal</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);">IT / Compliance</td><td style="padding:6px;border-bottom:1px solid var(--grey-border);">30 Jun 2026</td></tr>
+          <tr><td style="padding:6px;">Record keeping update + RM training completion</td><td style="padding:6px;">C. Webb</td><td style="padding:6px;">30 Jun 2026</td></tr>
+        </table>
+      </div>
+      <div class="report-section">
+        <h4>4. Appendix</h4>
+        <p>A — Test Workpapers (WT-001 to WT-006) · B — Evidence Log (10 items) · C — Risk & Control Matrix · D — Prior Audit Findings 2024 · E — Regulatory Reference Summary</p>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:14px;">
+        <h4 style="font-size:14px;margin-bottom:12px;">⚙️ Report Controls</h4>
+        <div style="margin-bottom:12px;">
+          <div class="finding-label" style="margin-bottom:6px;">Audit Opinion</div>
+          <select style="width:100%;padding:9px;border:1.5px solid var(--grey-border);border-radius:6px;font-size:12px;font-family:'IBM Plex Sans',sans-serif;color:var(--navy);outline:none;">
+            <option>Satisfactory</option>
+            <option selected>Needs Improvement</option>
+            <option>Unsatisfactory</option>
+          </select>
+        </div>
+        <div style="margin-bottom:12px;">
+          <div class="finding-label" style="margin-bottom:6px;">Report Tone</div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-navy btn-sm" style="flex:1;">Formal</button>
+            <button class="btn btn-outline btn-sm" style="flex:1;">Executive Summary</button>
+          </div>
+        </div>
+        <div>
+          <div class="finding-label" style="margin-bottom:6px;">Export Format</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm">📄 Word (.docx)</button>
+            <button class="btn btn-outline btn-sm">📋 PDF</button>
+            <button class="btn btn-red btn-sm">🏛️ FCA Submission</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4 style="font-size:14px;margin-bottom:14px;">✅ Approval Chain — 3 Steps</h4>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="step-circle step-done">✓</div>
+            <div><div class="step-name">Sarah Mitchell — Audit Executive</div><div class="step-role">Approved · 4 Jun 2026 · 11:34 GMT</div></div>
+          </div>
+          <div style="width:2px;height:14px;background:var(--green);margin-left:14px;"></div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="step-circle step-active">2</div>
+            <div><div class="step-name">James Hargreaves — Audit Manager</div><div class="step-role" style="color:var(--amber);font-weight:600;">In Review · Sent 4 Jun 2026</div></div>
+          </div>
+          <div style="width:2px;height:14px;background:var(--grey-border);margin-left:14px;"></div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="step-circle step-locked">🔒</div>
+            <div><div class="step-name">Robert Ashford — Chief Internal Auditor</div><div class="step-role">Awaiting Manager Sign-off</div></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:14px;">
+          <button class="btn btn-outline" style="flex:1;font-size:11px;">Save Draft</button>
+          <button class="btn btn-amber" style="flex:1;font-size:11px;" onclick="navigate('screen8')">Submit to CIA Dashboard →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SCREEN 8: CIA DASHBOARD -->
+<div class="screen" id="screen8">
+  <h2 class="screen-title">CIA Dashboard</h2>
+  <div class="screen-sub">Robert Ashford — Chief Internal Auditor · Real-time oversight of all active audits, open findings, and regulatory submissions</div>
+
+  <div class="cia-kpi">
+    <div class="cia-card"><div class="cia-val">12</div><div class="cia-label">Active Audits</div></div>
+    <div class="cia-card" style="border-top:3px solid var(--red);"><div class="cia-val" style="color:var(--red);">8</div><div class="cia-label">High Risk Findings Open</div></div>
+    <div class="cia-card" style="border-top:3px solid var(--amber);"><div class="cia-val" style="color:var(--amber);">3</div><div class="cia-label">MAPs Overdue</div></div>
+    <div class="cia-card" style="border-top:3px solid var(--green);"><div class="cia-val" style="color:var(--green);">7</div><div class="cia-label">Audits Closed This Quarter</div></div>
+  </div>
+
+  <div class="two-col">
+    <div>
+      <div class="section-divider">Active Audits — Pipeline Status</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Case ID</th><th>Entity</th><th>Risk</th><th>Stage</th><th>Lead Auditor</th></tr></thead>
+          <tbody>
+            <tr class="highlight-amber" style="cursor:pointer;" onclick="navigate('screen7')">
+              <td><strong>AUD-2026-0047</strong></td><td><strong>AML Transaction Monitoring</strong></td><td><span class="badge badge-red">HIGH</span></td><td><span class="badge badge-amber">⏳ Reporting — CIA Approval</span></td><td>S. Mitchell</td>
+            </tr>
+            <tr><td>AUD-2026-0039</td><td>Model Risk Governance</td><td><span class="badge badge-red">HIGH</span></td><td><span class="badge badge-blue">Fieldwork</span></td><td>R. Sharma</td></tr>
+            <tr><td>AUD-2026-0035</td><td>Sanctions Screening</td><td><span class="badge badge-red">HIGH</span></td><td><span class="badge badge-blue">Fieldwork</span></td><td>P. Nair</td></tr>
+            <tr><td>AUD-2026-0031</td><td>IT Access Controls</td><td><span class="badge badge-amber">MEDIUM</span></td><td><span class="badge badge-navy">Planning</span></td><td>J. Brooks</td></tr>
+            <tr><td>AUD-2026-0028</td><td>Third Party Risk</td><td><span class="badge badge-amber">MEDIUM</span></td><td><span class="badge badge-navy">Planning</span></td><td>A. Khan</td></tr>
+            <tr><td>AUD-2026-0024</td><td>Operational Resilience</td><td><span class="badge badge-amber">MEDIUM</span></td><td><span class="badge badge-green">Closed</span></td><td>R. Sharma</td></tr>
+            <tr><td>AUD-2026-0021</td><td>Credit Risk Underwriting</td><td><span class="badge badge-green">LOW</span></td><td><span class="badge badge-green">Closed</span></td><td>P. Nair</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="section-divider">Issues Register — All Open Findings</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Finding</th><th>Audit</th><th>Rating</th><th>Owner</th><th>Target Date</th></tr></thead>
+          <tbody>
+            <tr class="highlight-amber"><td><strong>AML Screening Gap £2.1M</strong></td><td>AUD-2026-0047</td><td><span class="badge badge-red">HIGH</span></td><td>D. Cornish</td><td>31 Jul 2026</td></tr>
+            <tr><td><strong>PEP Override Failures</strong></td><td>AUD-2026-0047</td><td><span class="badge badge-red">HIGH</span></td><td>D. Cornish</td><td>30 Jun 2026</td></tr>
+            <tr><td>Model Validation Gaps</td><td>AUD-2026-0039</td><td><span class="badge badge-red">HIGH</span></td><td>R. Patel</td><td>15 Jul 2026</td></tr>
+            <tr><td>Sanctions List Update Delay</td><td>AUD-2026-0035</td><td><span class="badge badge-red">HIGH</span></td><td>P. Singh</td><td>20 Jun 2026</td></tr>
+            <tr><td>Privileged Access Review</td><td>AUD-2026-0031</td><td><span class="badge badge-amber">MEDIUM</span></td><td>J. Ahmed</td><td>31 Jul 2026</td></tr>
+            <tr><td>AML Record Keeping</td><td>AUD-2026-0047</td><td><span class="badge badge-amber">MEDIUM</span></td><td>C. Webb</td><td>31 Jul 2026</td></tr>
+            <tr><td>Vendor Onboarding Controls</td><td>AUD-2026-0028</td><td><span class="badge badge-amber">MEDIUM</span></td><td>T. Morris</td><td>1 Aug 2026</td></tr>
+            <tr><td>DORA Compliance Gap</td><td>AUD-2026-0031</td><td><span class="badge badge-amber">MEDIUM</span></td><td>C. Webb</td><td>15 Aug 2026</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-divider" style="margin-top:8px;">Regulatory Submissions Tracker</div>
+  <div class="table-wrap">
+    <div class="reg-row"><div style="font-weight:600;flex:1;">FCA SYSC 6.3 — AML Controls Annual Return</div><div style="font-size:11px;color:var(--text-light);">Due: 30 Jun 2026</div><span class="badge badge-amber">Pending — AUD-2026-0047 outcome required</span></div>
+    <div class="reg-row"><div style="font-weight:600;flex:1;">PRA SS1/21 — Operational Resilience Report</div><div style="font-size:11px;color:var(--text-light);">Due: 15 Jul 2026</div><span class="badge badge-blue">In Progress</span></div>
+    <div class="reg-row"><div style="font-weight:600;flex:1;">NatWest 2021 AML Enforcement — FCA Remediation Progress Update</div><div style="font-size:11px;color:var(--text-light);">Due: 31 Jul 2026</div><span class="badge badge-red">Pending · CIA Sign-off Required</span></div>
+    <div class="reg-row"><div style="font-weight:600;flex:1;">FCA Consumer Duty — Annual Board Report</div><div style="font-size:11px;color:var(--text-light);">Due: 31 Jul 2026</div><span class="badge badge-green">✓ Submitted</span></div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<!-- WORKPAPER DRAWER -->
+<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="wpDrawer">
+  <div class="drawer-title">
+    <span>CT-002 — Transaction Screening Coverage</span>
+    <span class="drawer-close" onclick="closeDrawer()">✕</span>
+  </div>
+  <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+    <span class="badge badge-red">Control Testing</span>
+    <span class="badge badge-amber">⚠ Exception Found</span>
+    <span class="badge badge-amber">Pending Auditor Sign-off</span>
+    <span class="badge badge-blue">AI Pre-filled</span>
+  </div>
+  <div class="wp-field"><div class="wp-label">Test Objective</div><div class="wp-val">Assess whether NatWest's Actimize AML screening system correctly identifies and flags all high-risk transactions in Corporate Banking against the current approved ruleset, per FCA SYSC 6.3 requirements and NatWest's 2021 enforcement remediation commitments.</div></div>
+  <div class="wp-field"><div class="wp-label">Procedure Performed</div><div class="wp-val">Re-performance of screening on 40 high-risk flagged alerts from Actimize WCM. Independently applied current approved ruleset criteria to all 40 alerts. Cross-referenced against transaction records from Core Banking System (Evidence Ref: AUD-2026-0047-EV-002).</div></div>
+  <div class="wp-field"><div class="wp-label">Evidence Reference</div><div class="wp-val">Actimize WCM Alert Export — EV-001 · Core Banking Transaction Log — EV-002 · Approved Ruleset Documentation — EV-007</div></div>
+  <div class="wp-field"><div class="wp-label">Population & Sample</div><div class="wp-val">Population: 10,000 Corporate Banking transactions Q1 2026 · Sample: 40 high-risk flagged alerts · Selection method: Risk-based (highest value + highest risk classification)</div></div>
+  <div class="wp-field">
+    <div class="wp-label" style="color:#991B1B;">⚠ Exceptions Noted — 12 Transactions · Total Value £2,143,500</div>
+    <div class="wp-exception">
+      <div style="font-weight:700;color:#991B1B;margin-bottom:8px;">12 high-risk transactions totalling £2,143,500 passed through screening undetected</div>
+      <div style="font-size:11px;color:#7F1D1D;line-height:1.8;">
+        • 8 transactions from 3 customers whose risk profiles were upgraded to High Risk in Dec 2025 — screening ruleset not updated to reflect new classifications<br>
+        • 4 transactions involving correspondent banking activity from jurisdictions added to NatWest's high-risk country list in Jan 2026 — ruleset not updated<br>
+        • None of the 12 transactions were subject to enhanced due diligence or escalated for manual review<br>
+        • No SARs were filed in relation to any of the 12 transactions — potential MLR 2017 Reg.38 breach<br>
+        • Root cause: Governance process for ruleset updates was not followed — no sign-off obtained
+      </div>
+    </div>
+  </div>
+  <div class="wp-field"><div class="wp-label">AI Preliminary Conclusion</div><div class="wp-val" style="color:var(--red);font-weight:600;">Control is INEFFECTIVE. Both design and operating effectiveness failures identified. Proposed finding: FND-001 — AML Screening Coverage Gap — HIGH risk. Repeat issue from 2024 audit (prior MAP closed without root cause resolution). Urgent escalation to Audit Manager recommended given FCA SYSC 6.3 and 2021 enforcement implications.</div></div>
+  <div class="wp-field">
+    <div class="wp-label">Auditor Notes</div>
+    <textarea class="wp-textarea">Reviewed all 12 exceptions independently. AI conclusion confirmed and agreed. Escalating to James Hargreaves immediately given FCA regulatory implications and 2021 enforcement backdrop. Recommend notifying Compliance of potential SAR obligation on the 12 transactions before audit report is finalised.</textarea>
+  </div>
+  <div style="display:flex;gap:8px;margin-top:6px;">
+    <button class="btn btn-amber" style="flex:1;" onclick="closeDrawer()">✓ Sign Off Workpaper — Sarah Mitchell</button>
+    <button class="btn btn-outline" onclick="closeDrawer()">Save Draft</button>
+  </div>
+</div>
+
+<script>
+function navigate(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const nav = document.getElementById('nav-' + id);
+  if (nav) nav.classList.add('active');
+  const u = document.getElementById('topbar-user');
+  const av = document.getElementById('topbar-avatar');
+  if (id === 'screen8') {
+    u.innerHTML = '<div class="user-name">Robert Ashford</div><div class="user-role">Chief Internal Auditor · NatWest Group</div>';
+    av.textContent = 'RA'; av.style.background = '#6D28D9';
+  } else {
+    u.innerHTML = '<div class="user-name">Sarah Mitchell</div><div class="user-role">Audit Executive · Internal Audit</div>';
+    av.textContent = 'SM'; av.style.background = 'var(--navy)';
+  }
+  window.scrollTo(0,0);
+}
+function openDrawer() {
+  document.getElementById('wpDrawer').classList.add('open');
+  document.getElementById('drawerOverlay').classList.add('open');
+}
+function closeDrawer() {
+  document.getElementById('wpDrawer').classList.remove('open');
+  document.getElementById('drawerOverlay').classList.remove('open');
+}
+function switchTab(el, tabId) {
+  const card = el.closest('.card');
+  card.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  ['tab-wt','tab-ct','tab-st'].forEach(id => {
+    const t = document.getElementById(id);
+    if (t) t.style.display = (id === tabId) ? 'block' : 'none';
+  });
+}
+</script>
+</body>
+</html>
